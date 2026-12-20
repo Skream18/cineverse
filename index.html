@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cineverse — Films in Islamabad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<style>
+:root{
+  /* surface */
+  --ink-0:#0b0a09; --ink-1:#131110; --ink-2:#1b1816; --ink-3:#262220;
+  --line:#ffffff12; --line-2:#ffffff24;
+  /* text */
+  --paper:#efe8dc; --paper-2:#b4ab9d; --paper-3:#7e776c;
+  /* seat semantics */
+  --seat-free:#8d857a; --seat-best:#d2a55a; --seat-sel:#ff5a3c; --seat-sold:#2b2724; --seat-hover:#f3ede3;
+  --signal:#ff5a3c; --signal-ink:#ffd9cf; --brass:#d2a55a; --ok:#86cfa9;
+  /* type */
+  --f-display:"Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, monospace;
+  /* motion */
+  --ease-out:cubic-bezier(.16,1,.3,1); --ease-io:cubic-bezier(.65,0,.35,1);
+  --r-1:10px; --r-2:16px; --r-3:24px;
+}
+*{box-sizing:border-box}
+html{background:var(--ink-0);color-scheme:dark}
+body{margin:0;font-family:var(--f-display);color:var(--paper);background:
+  radial-gradient(1200px 500px at 70% -200px, #ff5a3c14, transparent 70%),
+  var(--ink-0);-webkit-font-smoothing:antialiased;font-size:15px;line-height:1.5}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+a{color:inherit}
+.wrap{max-width:1360px;margin:0 auto;padding:0 28px}
+.mono{font-family:var(--f-mono);font-feature-settings:"zero"}
+.eyebrow{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--paper-3)}
+:focus-visible{outline:2px solid var(--signal);outline-offset:2px;border-radius:6px}
+
+/* ---------- top bar */
+.top{position:sticky;top:0;z-index:30;backdrop-filter:blur(14px) saturate(1.3);background:#0b0a09cc;border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:18px;height:64px}
+.mark{display:flex;align-items:center;gap:10px;font-weight:700;font-size:19px;letter-spacing:-.02em;text-decoration:none}
+.mark i{width:22px;height:14px;border-radius:0 0 12px 12px;background:var(--signal);display:inline-block;position:relative}
+.mark i:before,.mark i:after{content:"";position:absolute;top:-7px;width:8px;height:8px;border-radius:50%;background:var(--signal)}
+.mark i:before{left:1px}.mark i:after{right:1px}
+.tag{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border:1px dashed var(--line-2);border-radius:999px;color:var(--paper-2)}
+.nav{display:flex;gap:4px;margin-left:18px}
+.nav a{padding:8px 12px;border-radius:999px;text-decoration:none;color:var(--paper-2);font-size:14px}
+.nav a[aria-current]{color:var(--paper);background:var(--ink-2)}
+.spacer{flex:1}
+.city{display:flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid var(--line-2);border-radius:999px;font-size:14px}
+.city b{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px #86cfa922}
+
+/* ---------- hero */
+.hero{padding-top:64px;padding-bottom:28px;display:grid;grid-template-columns:1.35fr 1fr;gap:40px;align-items:end}
+.hero h1{font-size:clamp(44px,6.4vw,96px);line-height:.94;letter-spacing:-.03em;margin:14px 0 0;font-weight:700;font-variation-settings:"wdth" 82}
+.hero h1 em{font-style:normal;color:var(--signal)}
+.hero p{color:var(--paper-2);max-width:520px;margin:18px 0 0;font-size:16px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:var(--r-2);overflow:hidden}
+.stats div{padding:18px 18px 16px;border-right:1px solid var(--line)}
+.stats div:last-child{border:0}
+.stats strong{display:block;font-size:34px;letter-spacing:-.03em;font-weight:600;line-height:1}
+.stats span{font-size:12.5px;color:var(--paper-3)}
+
+/* ---------- filters */
+.filters{display:flex;gap:10px;align-items:center;padding:18px 0 22px;position:sticky;top:64px;z-index:20;background:linear-gradient(var(--ink-0) 75%,transparent)}
+.search{display:flex;align-items:center;gap:8px;border:1px solid var(--line-2);border-radius:999px;padding:0 14px;height:40px;min-width:240px;background:var(--ink-1)}
+.search input{all:unset;flex:1;font-size:14px}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;mask-image:linear-gradient(90deg,#000 92%,transparent)}
+.chip{white-space:nowrap;height:40px;padding:0 15px;border-radius:999px;border:1px solid var(--line);color:var(--paper-2);font-size:14px;transition:all .2s var(--ease-out)}
+.chip:hover{border-color:var(--line-2);color:var(--paper)}
+.chip[aria-pressed="true"]{background:var(--paper);color:var(--ink-0);border-color:var(--paper)}
+.sep{width:1px;height:22px;background:var(--line-2);flex:none;align-self:center}
+
+/* ---------- movie grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:26px 18px;padding-bottom:40px}
+.card{text-align:left;perspective:900px;display:block}
+.poster{position:relative;aspect-ratio:2/3;border-radius:var(--r-2);overflow:hidden;transform-style:preserve-3d;transition:transform .5s var(--ease-out),box-shadow .5s var(--ease-out);box-shadow:0 1px 0 #ffffff10 inset,0 20px 40px -28px #000}
+.card:hover .poster{box-shadow:0 1px 0 #ffffff18 inset,0 30px 60px -26px #000c}
+.poster .ttl{position:absolute;left:14px;right:14px;bottom:14px;font-weight:800;font-variation-settings:"wdth" 75;text-transform:uppercase;line-height:.88;letter-spacing:-.01em;font-size:30px;transform:translateZ(30px);text-wrap:balance}
+.poster .sun{position:absolute;border-radius:50%;filter:blur(1px)}
+.poster .art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.poster .art ~ .ttl{display:none}
+.cert,.new{z-index:2}
+.poster .grain{position:absolute;inset:0;opacity:.18;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence baseFrequency='.85' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.cert{position:absolute;top:10px;left:10px;font-family:var(--f-mono);font-size:10.5px;padding:3px 7px;border-radius:999px;background:#0009;backdrop-filter:blur(6px);border:1px solid #ffffff22}
+.new{position:absolute;top:10px;right:10px;font-family:var(--f-mono);font-size:10.5px;padding:3px 7px;border-radius:999px;background:var(--signal);color:#1a0602;font-weight:700}
+.card h3{margin:12px 0 2px;font-size:16px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+.card .meta{font-size:13px;color:var(--paper-3);display:flex;gap:8px;flex-wrap:wrap}
+.card[aria-current="true"] .poster{outline:2px solid var(--signal);outline-offset:3px}
+.empty{grid-column:1/-1;padding:60px 0;color:var(--paper-3);text-align:center}
+
+/* ---------- studio */
+.studio{border-top:1px solid var(--line);padding:56px 0 40px;scroll-margin-top:64px}
+.st-head{display:flex;align-items:end;gap:24px;flex-wrap:wrap}
+.st-head h2{font-size:clamp(34px,4.2vw,58px);letter-spacing:-.04em;line-height:.95;margin:8px 0 0;font-weight:700;font-variation-settings:"wdth" 82}
+.st-head .where{color:var(--paper-2);margin-top:8px}
+.live{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--paper-2);margin-left:auto}
+.live b{width:7px;height:7px;border-radius:50%;background:var(--ok);animation:pulse 2s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.shows{display:flex;gap:8px;overflow-x:auto;padding:22px 0;scrollbar-width:thin}
+.show{flex:none;padding:10px 14px;border:1px solid var(--line);border-radius:14px;text-align:left;min-width:118px;transition:all .2s var(--ease-out)}
+.show b{display:block;font-family:var(--f-mono);font-weight:500;font-size:15px}
+.show span{font-size:12px;color:var(--paper-3)}
+.show i{display:block;height:3px;border-radius:2px;background:var(--ink-3);margin-top:8px;overflow:hidden}
+.show i:after{content:"";display:block;height:100%;width:var(--fill);background:var(--paper-3)}
+.show:hover{border-color:var(--line-2)}
+.show[aria-pressed="true"]{border-color:var(--signal);background:#ff5a3c12}
+.show[aria-pressed="true"] i:after{background:var(--signal)}
+
+.st-body{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px}
+.stage{position:relative;border-radius:var(--r-3);overflow:hidden;background:#070606;min-height:620px;border:1px solid var(--line)}
+.stage canvas{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none}
+.hud{position:absolute;left:14px;right:14px;display:flex;gap:10px;align-items:center;pointer-events:none}
+.hud > *{pointer-events:auto}
+.hud.t{top:14px}.hud.b{bottom:14px}
+.seg{display:flex;padding:4px;border-radius:999px;background:#0b0a09b3;backdrop-filter:blur(10px);border:1px solid var(--line)}
+.seg button{padding:7px 14px;border-radius:999px;font-size:13.5px;color:var(--paper-2);display:flex;gap:7px;align-items:center}
+.seg button[aria-pressed="true"]{background:var(--paper);color:var(--ink-0)}
+.stepper{display:flex;align-items:center;gap:4px;padding:4px 4px 4px 14px;border-radius:999px;background:#0b0a09b3;backdrop-filter:blur(10px);border:1px solid var(--line);font-size:13.5px;color:var(--paper-2)}
+.stepper button{width:30px;height:30px;border-radius:50%;background:var(--ink-3);font-size:16px;line-height:1}
+.stepper output{min-width:22px;text-align:center;font-family:var(--f-mono);color:var(--paper);font-size:15px}
+.pill{padding:9px 15px;border-radius:999px;background:#0b0a09b3;backdrop-filter:blur(10px);border:1px solid var(--line);font-size:13.5px;display:flex;gap:7px;align-items:center}
+.pill.hot{background:var(--signal);border-color:var(--signal);color:#1a0602;font-weight:600}
+.legend{display:flex;gap:14px;padding:9px 14px;border-radius:999px;background:#0b0a09b3;backdrop-filter:blur(10px);border:1px solid var(--line);font-size:12.5px;color:var(--paper-2)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.hint{margin-left:auto;font-size:12px;color:var(--paper-3);font-family:var(--f-mono)}
+.tip{position:absolute;pointer-events:none;z-index:5;padding:10px 12px;border-radius:12px;background:#0b0a09e6;border:1px solid var(--line-2);font-size:12.5px;transform:translate(14px,14px);opacity:0;transition:opacity .15s;min-width:150px;backdrop-filter:blur(8px)}
+.tip.on{opacity:1}
+.tip b{font-family:var(--f-mono);font-size:15px;display:block}
+.tip .sc{display:flex;justify-content:space-between;color:var(--paper-2);margin-top:4px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;background:var(--paper);color:var(--ink-0);padding:12px 18px;border-radius:999px;font-size:14px;z-index:60;transition:all .35s var(--ease-out);pointer-events:none;max-width:90vw}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--paper-3);font-family:var(--f-mono);font-size:12px}
+
+/* side panel */
+.side{display:flex;flex-direction:column;gap:14px}
+.panel{border:1px solid var(--line);border-radius:var(--r-3);background:var(--ink-1);padding:18px}
+.panel h4{margin:0 0 12px;font-size:12px;font-family:var(--f-mono);font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--paper-3);display:flex;justify-content:space-between}
+.panel h4 em{font-style:normal;color:var(--brass)}
+.sight{display:grid;grid-template-columns:104px 1fr;gap:16px;align-items:center}
+.ring{position:relative;width:104px;height:104px}
+.ring svg{transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:8}
+.ring .bg{stroke:var(--ink-3)}
+.ring .fg{stroke:var(--signal);stroke-linecap:round;transition:stroke-dashoffset .6s var(--ease-out),stroke .3s}
+.ring div{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ring strong{font-size:32px;letter-spacing:-.04em;line-height:1;font-weight:600}
+.ring small{display:block;font-size:10.5px;color:var(--paper-3);font-family:var(--f-mono);margin-top:2px}
+.verdict{font-size:22px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.verdict + p{margin:6px 0 0;color:var(--paper-2);font-size:13px;line-height:1.45}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-radius:12px;overflow:hidden;margin-top:16px}
+.metrics div{background:var(--ink-1);padding:10px 12px}
+.metrics span{display:block;font-size:11.5px;color:var(--paper-3)}
+.metrics b{font-family:var(--f-mono);font-weight:500;font-size:15px}
+.metrics i{display:block;height:3px;background:var(--ink-3);border-radius:2px;margin-top:6px;overflow:hidden}
+.metrics i:after{content:"";display:block;height:100%;width:var(--v);background:var(--paper-2);transition:width .5s var(--ease-out)}
+.preview-flag{font-size:11px;color:var(--brass);font-family:var(--f-mono);opacity:0;transition:opacity .2s}
+.preview-flag.on{opacity:1}
+
+.plan svg{width:100%;height:auto;display:block}
+.plan rect{transition:fill .2s}
+.plan .s-free{fill:var(--seat-free);cursor:pointer}
+.plan .s-best{fill:var(--seat-best);cursor:pointer}
+.plan .s-sold{fill:var(--seat-sold)}
+.plan .s-sel{fill:var(--seat-sel)}
+.plan .s-hov{fill:var(--seat-hover)}
+.plan text{fill:var(--paper-3);font-family:var(--f-mono);font-size:5px}
+
+/* ticket */
+.ticket-wrap{perspective:900px}
+.ticket{position:relative;border-radius:18px;background:
+   radial-gradient(120% 90% at 100% 0%, color-mix(in oklab,var(--m1) 70%,transparent), transparent 60%),
+   linear-gradient(160deg,var(--m2),#120f0d 70%);
+   padding:18px 18px 16px;transform-style:preserve-3d;transition:transform .4s var(--ease-out);box-shadow:0 30px 50px -30px #000,inset 0 1px 0 #ffffff1f;overflow:hidden}
+.ticket:before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,#ffffff1c 45%,transparent 60%);transform:translateX(var(--shine,-40%));pointer-events:none}
+.ticket .tt{font-weight:800;font-variation-settings:"wdth" 75;text-transform:uppercase;font-size:28px;line-height:.9;letter-spacing:-.01em;transform:translateZ(24px)}
+.ticket .tsub{font-size:12.5px;color:#ffffffb3;margin-top:6px}
+.perf{margin:16px -18px 14px;border-top:2px dashed #ffffff30;position:relative}
+.perf:before,.perf:after{content:"";position:absolute;top:-11px;width:20px;height:20px;border-radius:50%;background:var(--ink-1)}
+.perf:before{left:-10px}.perf:after{right:-10px}
+.trow{display:flex;justify-content:space-between;gap:12px;align-items:end}
+.trow label{display:block;font-size:10.5px;color:#ffffffa0;font-family:var(--f-mono);letter-spacing:.1em;text-transform:uppercase}
+.trow b{font-family:var(--f-mono);font-size:18px;font-weight:500}
+.seats-big{font-family:var(--f-mono);font-size:26px;font-weight:700;letter-spacing:-.02em;transform:translateZ(18px)}
+.qr{width:46px;height:46px;display:grid;grid-template-columns:repeat(9,1fr);gap:1px;flex:none}
+.qr i{background:#ffffffd0;border-radius:1px}
+.qr i.o{background:transparent}
+.cta{width:100%;display:flex;justify-content:space-between;align-items:center;padding:15px 18px;border-radius:16px;background:var(--signal);color:#1a0602;font-weight:700;font-size:15.5px;transition:transform .2s var(--ease-out),filter .2s}
+.cta:hover{filter:brightness(1.08)}
+.cta:active{transform:scale(.98)}
+.cta[disabled]{background:var(--ink-3);color:var(--paper-3);cursor:not-allowed}
+.cta span:last-child{font-family:var(--f-mono)}
+.note{font-size:12px;color:var(--paper-3);margin:8px 2px 0}
+
+/* ---------- design system */
+.ds{border-top:1px solid var(--line);padding:64px 0 40px}
+.ds h2{font-size:clamp(34px,4.2vw,58px);letter-spacing:-.04em;line-height:.95;margin:8px 0 10px;font-weight:700;font-variation-settings:"wdth" 82}
+.ds > .wrap > p{color:var(--paper-2);max-width:640px}
+.ds-grid{display:grid;grid-template-columns:repeat(12,1fr);gap:14px;margin-top:30px}
+.ds-card{border:1px solid var(--line);border-radius:var(--r-3);padding:22px;background:var(--ink-1)}
+.ds-card h3{margin:0 0 4px;font-size:18px;letter-spacing:-.01em}
+.ds-card > p{margin:0 0 18px;color:var(--paper-3);font-size:13.5px}
+.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
+.states{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.state{border-radius:14px;background:var(--ink-2);padding:14px 10px 12px;text-align:center}
+.state svg{width:58px;height:58px;display:block;margin:0 auto 8px;overflow:visible}
+.state b{display:block;font-size:13px}
+.state code{font-family:var(--f-mono);font-size:10.5px;color:var(--paper-3)}
+.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sw{border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.sw div{height:54px}
+.sw p{margin:0;padding:8px 10px;font-size:12px;background:var(--ink-2)}
+.sw p code{display:block;color:var(--paper-3);font-family:var(--f-mono);font-size:10.5px}
+.bands{display:flex;flex-direction:column;gap:6px}
+.band{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;font-size:13.5px}
+.band i{height:10px;border-radius:5px}
+.band code{font-family:var(--f-mono);font-size:12px;color:var(--paper-3)}
+.formula{font-family:var(--f-mono);font-size:12.5px;background:var(--ink-0);border:1px solid var(--line);border-radius:12px;padding:14px;color:var(--paper-2);line-height:1.7;white-space:pre-wrap;margin:0}
+.formula em{color:var(--signal);font-style:normal}
+table.spec{width:100%;border-collapse:collapse;font-size:13.5px}
+table.spec td,table.spec th{text-align:left;padding:9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+table.spec th{font-family:var(--f-mono);font-weight:500;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--paper-3)}
+table.spec td:first-child{color:var(--paper);width:36%;padding-right:12px}
+table.spec td{color:var(--paper-2)}
+table.spec code{font-family:var(--f-mono);font-size:12px;color:var(--brass)}
+.typo div{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding:10px 0;gap:12px}
+.typo code{font-family:var(--f-mono);font-size:11px;color:var(--paper-3);white-space:nowrap}
+footer{border-top:1px solid var(--line);padding:28px 0 60px;color:var(--paper-3);font-size:12.5px}
+
+@media (max-width:1060px){
+  .st-body{grid-template-columns:1fr}
+  .hero{grid-template-columns:1fr}
+  .c4,.c5,.c6,.c7,.c8{grid-column:span 12}
+  .side{display:grid;grid-template-columns:1fr 1fr}
+}
+@media (max-width:680px){
+  .wrap{padding:0 16px}
+  .nav,.tag{display:none}
+  .side{display:flex}
+  .stage{min-height:480px}
+  .legend,.hint{display:none}
+  .filters{flex-direction:column;align-items:stretch}
+  .search{min-width:0}
+  .states{grid-template-columns:repeat(3,1fr)}
+  .swatches{grid-template-columns:repeat(2,1fr)}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="mark" href="#"><i></i>Cineverse</a>
+    <nav class="nav" aria-label="Browse">
+      <a href="#films" aria-current="page">Films</a>
+      <a href="#system">3D system</a>
+    </nav>
+    <span class="spacer"></span>
+    <button class="city" aria-label="City: Islamabad. Change city"><b></b>Islamabad <span aria-hidden="true">▾</span></button>
+  </div>
+</header>
+
+<main>
+  <section class="wrap hero" id="films">
+    <div>
+      <div class="eyebrow">Islamabad · Monday 21 December</div>
+      <h1>Pick the film.<br>We'll find <em>the seat.</em></h1>
+      <p>Every hall in Islamabad, rebuilt in 3D. See the screen from your seat before you book, and know exactly why one seat beats another.</p>
+    </div>
+    <div class="stats" aria-label="Today in Islamabad">
+      <div><strong class="mono">25</strong><span>films showing</span></div>
+      <div><strong class="mono">10</strong><span>languages</span></div>
+      <div><strong class="mono">9</strong><span>cinemas mapped</span></div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <div class="filters">
+      <label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Search films" aria-label="Search films"></label>
+      <div class="chips" id="chips" role="toolbar" aria-label="Filter films"></div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <section class="studio" id="studio">
+    <div class="wrap">
+      <div class="st-head">
+        <img id="st-poster" alt="" style="width:92px;aspect-ratio:2/3;object-fit:cover;border-radius:12px;box-shadow:0 20px 40px -20px #000">
+        <div>
+          <div class="eyebrow">Seat studio</div>
+          <h2 id="st-title">Dune: Part Three</h2>
+          <div class="where" id="st-where">Arena Cinema, Islamabad · IMAX Hall 4 · English</div>
+        </div>
+        <div class="live"><b></b><span id="free-count">— seats free</span></div>
+      </div>
+      <div class="shows" id="shows" role="group" aria-label="Showtimes"></div>
+
+      <div class="st-body">
+        <div class="stage" id="stage">
+          <div class="loading" id="loading">Building the hall…</div>
+          <div class="hud t">
+            <div class="seg" role="group" aria-label="Camera">
+              <button id="m-hall" aria-pressed="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>Hall</button>
+              <button id="m-seat" aria-pressed="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>From my seat</button>
+            </div>
+            <div class="stepper" role="group" aria-label="Tickets">Tickets
+              <button id="n-dn" aria-label="Fewer tickets">−</button><output id="n-out">2</output><button id="n-up" aria-label="More tickets">+</button>
+            </div>
+            <span class="spacer"></span>
+            <button class="pill hot" id="best"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2 2.4 6.9H22l-6 4.6 2.3 7.1L12 16.3 5.7 20.6 8 13.5 2 8.9h7.6z"/></svg>Best seats</button>
+          </div>
+          <div class="hud b">
+            <div class="legend" aria-hidden="true">
+              <span><i style="background:var(--seat-free)"></i>Free</span>
+              <span><i style="background:var(--seat-best)"></i>Best view</span>
+              <span><i style="background:var(--seat-sel)"></i>Yours</span>
+              <span><i style="background:var(--seat-sold);outline:1px solid #ffffff22"></i>Sold</span>
+            </div>
+            <span class="hint" id="hint">drag to orbit · scroll to zoom · tap a seat</span>
+          </div>
+          <div class="tip" id="tip" role="status"></div>
+        </div>
+
+        <aside class="side">
+          <div class="panel">
+            <h4>Sightline <span class="preview-flag" id="pv">previewing</span></h4>
+            <div class="sight">
+              <div class="ring">
+                <svg width="104" height="104" viewBox="0 0 104 104"><circle class="bg" cx="52" cy="52" r="44"/><circle class="fg" id="ring-fg" cx="52" cy="52" r="44" stroke-dasharray="276.5" stroke-dashoffset="276.5"/></svg>
+                <div><span><strong id="score">–</strong><small>VIEW SCORE</small></span></div>
+              </div>
+              <div>
+                <div class="verdict" id="verdict">Tap a seat</div>
+                <p id="why">Hover any seat to preview how the screen will look from it.</p>
+              </div>
+            </div>
+            <div class="metrics">
+              <div><span>Screen fills</span><b id="mt-fill">–</b><i id="bar-fill" style="--v:0%"></i></div>
+              <div><span>Off-centre</span><b id="mt-off">–</b><i id="bar-off" style="--v:0%"></i></div>
+              <div><span>Distance</span><b id="mt-dist">–</b><i id="bar-dist" style="--v:0%"></i></div>
+              <div><span>Neck tilt</span><b id="mt-neck">–</b><i id="bar-neck" style="--v:0%"></i></div>
+            </div>
+          </div>
+
+          <div class="panel plan">
+            <h4>Hall plan <em id="plan-tier"></em></h4>
+            <div id="plan"></div>
+          </div>
+
+          <div>
+            <div class="ticket-wrap"><div class="ticket" id="ticket">
+              <div class="tt" id="tk-title">Dune: Part Three</div>
+              <div class="tsub" id="tk-sub">Arena Cinema · IMAX Hall 4</div>
+              <div class="perf"></div>
+              <div class="trow">
+                <div><label>Seats</label><div class="seats-big" id="tk-seats">—</div></div>
+                <div class="qr" id="qr" aria-hidden="true"></div>
+              </div>
+              <div class="trow" style="margin-top:12px">
+                <div><label>Show</label><b id="tk-time">07:55</b></div>
+                <div><label>Tier</label><b id="tk-tier">—</b></div>
+                <div style="text-align:right"><label>Total</label><b id="tk-total">Rs 0</b></div>
+              </div>
+            </div></div>
+            <button class="cta" id="book" style="margin-top:12px" disabled><span>Continue to booking</span><span id="cta-amt">→</span></button>
+            <p class="note">Seats stay picked when you hand off to the booking site.</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="ds" id="system">
+    <div class="wrap">
+      <div class="eyebrow">Design system</div>
+      <h2>The 3D ticketing system</h2>
+      <p>One seat model drives the hall, the plan and the ticket. Each seat carries a position in metres, so the view score comes from real geometry instead of a hand-drawn "best zone".</p>
+
+      <div class="ds-grid">
+        <div class="ds-card c7">
+          <h3>Seat states</h3>
+          <p>Five states, the same in 3D, 2D and print. Each state changes shape or height as well as colour, so it still reads in greyscale and for colour-blind users.</p>
+          <div class="states" id="states"></div>
+        </div>
+        <div class="ds-card c5">
+          <h3>Colour tokens</h3>
+          <p>A dark auditorium palette with one signal colour, kept for <em>your</em> seats and the action that books them.</p>
+          <div class="swatches">
+            <div class="sw"><div style="background:#0b0a09"></div><p>Ink 0<code>#0B0A09</code></p></div>
+            <div class="sw"><div style="background:#1b1816"></div><p>Ink 2<code>#1B1816</code></p></div>
+            <div class="sw"><div style="background:#efe8dc"></div><p>Paper<code>#EFE8DC</code></p></div>
+            <div class="sw"><div style="background:#7e776c"></div><p>Paper 3<code>#7E776C</code></p></div>
+            <div class="sw"><div style="background:#ff5a3c"></div><p>Signal<code>#FF5A3C</code></p></div>
+            <div class="sw"><div style="background:#d2a55a"></div><p>Brass<code>#D2A55A</code></p></div>
+            <div class="sw"><div style="background:#8d857a"></div><p>Seat free<code>#8D857A</code></p></div>
+            <div class="sw"><div style="background:#2b2724"></div><p>Seat sold<code>#2B2724</code></p></div>
+          </div>
+        </div>
+
+        <div class="ds-card c6">
+          <h3>View score</h3>
+          <p>Worked out for every seat from the hall's geometry. The best-view zone is the top fifth of seats in that hall.</p>
+<pre class="formula">fill   = 2·atan(<em>screenW</em>/2 ÷ d)      ideal ≈ 52° IMAX, 40° 2D
+off    = atan(|x| ÷ d)                  penalty past 0°, max at 30°
+neck   = atan((<em>screenMidY</em> − eyeY) ÷ d)  free up to 8°
+score  = 100·(<em>.45</em>·fill + <em>.35</em>·off + <em>.20</em>·neck)</pre>
+          <div class="bands" style="margin-top:16px">
+            <div class="band"><code>85–100</code><i style="background:var(--signal)"></i><span>Reference</span></div>
+            <div class="band"><code>72–84</code><i style="background:#ff8a6b"></i><span>Excellent</span></div>
+            <div class="band"><code>58–71</code><i style="background:var(--brass)"></i><span>Good</span></div>
+            <div class="band"><code>40–57</code><i style="background:var(--seat-free)"></i><span>Fine</span></div>
+            <div class="band"><code>0–39</code><i style="background:var(--ink-3)"></i><span>Compromised</span></div>
+          </div>
+        </div>
+
+        <div class="ds-card c6">
+          <h3>Camera &amp; motion</h3>
+          <p>Two cameras, one scene. Changing camera always flies, never cuts, so you keep your sense of where you are in the hall.</p>
+          <table class="spec">
+            <tr><th>Token</th><th>Value</th></tr>
+            <tr><td>Hall camera</td><td>Orbit, damping <code>.08</code>, polar ≤ <code>78°</code>, distance <code>9–42 m</code></td></tr>
+            <tr><td>Seat camera</td><td>Eye <code>1.15 m</code> above seat, look ±<code>55°</code> yaw / ±<code>25°</code> pitch, FOV <code>38–70°</code></td></tr>
+            <tr><td>Camera flight</td><td><code>1100 ms</code> ease-in-out cubic, both position and target</td></tr>
+            <tr><td>Seat lift (select)</td><td><code>+9 cm</code>, spring <code>k=.18</code>, signal pin rises <code>420 ms</code></td></tr>
+            <tr><td>Hover</td><td>Colour → <code>seat-hover</code>, tooltip <code>150 ms</code></td></tr>
+            <tr><td>Reduced motion</td><td>Flights become cuts, pins don't pulse</td></tr>
+          </table>
+        </div>
+
+        <div class="ds-card c7">
+          <h3>Interaction rules</h3>
+          <p>One rule covers the 3D hall, the 2D plan and the keyboard: <b>tap picks a group</b>.</p>
+          <table class="spec">
+            <tr><td>Tap a free seat</td><td>Selects <code>n</code> seats next to each other in that block, as close to centred on the tapped seat as possible. It never crosses an aisle.</td></tr>
+            <tr><td>Not enough seats together</td><td>Selects the tapped seat only, and a toast explains why.</td></tr>
+            <tr><td>Best seats</td><td>Finds the run of <code>n</code> free seats in one block with the highest average score.</td></tr>
+            <tr><td>Hover / focus</td><td>Shows the seat's sightline in the panel without changing your pick. The panel is marked <code>previewing</code>.</td></tr>
+            <tr><td>"From my seat"</td><td>Flies to the middle seat you picked. Drag to look around, scroll to zoom.</td></tr>
+            <tr><td>Keyboard</td><td>Tab through free seats in the plan; <code>Enter</code> picks. Every seat has a label with its row, number, price and score.</td></tr>
+          </table>
+        </div>
+
+        <div class="ds-card c5">
+          <h3>Type</h3>
+          <p>Bricolage Grotesque for display (narrowed for marquee titles), JetBrains Mono for seat codes, times and prices.</p>
+          <div class="typo">
+            <div><span style="font-size:40px;font-weight:700;letter-spacing:-.04em;font-variation-settings:'wdth' 82;line-height:1">Display</span><code>700 · wdth 82 · −4%</code></div>
+            <div><span style="font-size:26px;font-weight:800;font-variation-settings:'wdth' 75;text-transform:uppercase;line-height:1">Marquee</span><code>800 · wdth 75 · caps</code></div>
+            <div><span style="font-size:15px">Body copy for descriptions</span><code>400 · 15/1.5</code></div>
+            <div><span class="mono" style="font-size:18px">L12 · 07:55 · Rs 2,200</span><code>Mono · tabular</code></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap">Cineverse prototype. Indian film list and posters from 21 Dec 2026; Pakistani titles are 2026 releases with placeholder posters. Hall layout, availability and prices are made up for the prototype.</div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const $ = s => document.querySelector(s);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= data ================= */
+const MOVIES = [
+ {id:'aag-lagay-basti-mein', t:'Aag Lagay Basti Mein', c:'PG', g:['Comedy','Action'], l:['Urdu'], pk:true, p:['#e2562b','#200805','#ffe1a8']},
+ {id:'mango-jutt', t:'Mango Jutt', c:'PG', g:['Action','Comedy'], l:['Punjabi','Urdu'], pk:true, isNew:true, p:['#e8a21a','#1f1102','#fff3c4']},
+ {id:'zombeid', t:'Zombeid', c:'A', g:['Horror','Comedy'], l:['Urdu'], pk:true, p:['#4f8a2b','#060f03','#d8ff9a']},
+ {id:'delhi-gate', t:'Delhi Gate', c:'PG', g:['Drama','Thriller'], l:['Urdu'], pk:true, p:['#8a5a3a','#140a05','#f6dcc0']},
+ {id:'bullah', t:'Bullah', c:'U', g:['Biography','Drama','Musical'], l:['Punjabi','Urdu'], pk:true, p:['#2f6b5e','#04100d','#e9f5d2']},
+ {id:'psycho-pk', t:'Psycho', c:'A', g:['Thriller','Horror'], l:['Urdu'], pk:true, p:['#5a1730','#0e0308','#ffc0d0']},
+ {id:'luv-di-saun', t:'Luv Di Saun', c:'PG', g:['Romantic','Comedy'], l:['Punjabi'], pk:true, p:['#c2386e','#1c0510','#ffd6e6']},
+ {id:'avengers-doomsday', img:'et00439706-zlqtzyrupz', t:'Avengers: Doomsday', c:'UA13+', g:['Action','Adventure','Fantasy'], l:['English','Hindi'], likes:'1.6M', p:['#1f4d33','#0a120d','#7fe0a6']},
+ {id:'dune-part-three', img:'et00491771-khrggwxvus', t:'Dune: Part Three', c:'UA16+', g:['Action','Adventure','Drama'], l:['English','Hindi'], likes:'187K', p:['#d58a3c','#2a160a','#ffd9a0'], isNew:true},
+ {id:'you-can-see-everything', img:'et00526232-fpvfxcjcdj', t:'You Can See Everything', c:'A', g:['Crime','Documentary'], l:['English'], likes:'8K', p:['#4a6f86','#0c1419','#cfe7f5']},
+ {id:'hexed', img:'et00504799-uhtcdnnvdr', t:'Hexed', c:'UA13+', g:['Adventure','Animation','Comedy'], l:['English','Hindi'], likes:'6K', p:['#6a3fd0','#130a26','#7af0d8']},
+ {id:'minions-and-monsters', img:'et00487783-pglrgzmqze', t:'Minions & Monsters', c:'UA7+', g:['Adventure','Animation','Comedy'], l:['English','Hindi','Tamil','Telugu'], likes:'32.8K', p:['#f2561d','#3a0c02','#ffe14d']},
+ {id:'king', img:'et00455480-tnfaelqfxs', t:'King', c:'UA16+', g:['Action','Thriller'], l:['Hindi'], likes:'446K', p:['#8a1c1c','#120404','#f4c06b']},
+ {id:'eetha', img:'et00502500-tqarskzhrs', t:'Eetha', c:'UA16+', g:['Drama','Musical'], l:['Hindi'], likes:'90.5K', p:['#b0466a','#1d0810','#ffd1df']},
+ {id:'ramayana', img:'et00451914-guxtbqpqlr', t:'Ramayana', c:'U', g:['Action','Adventure','Drama'], l:['Hindi','Tamil','Telugu'], likes:'602K', p:['#e0a12f','#1b0d02','#fff0c2']},
+ {id:'kabhi-khushi-kabhie-gham', img:'et00003004-alyxlpvdue', t:'Kabhi Khushi Kabhie Gham', c:'U', g:['Drama','Family','Romantic'], l:['Hindi'], likes:'490', p:['#c43c5a','#200610','#ffe3b3']},
+ {id:'bts-arirang', img:'et00526610-gufbrvttsa', t:"BTS World Tour 'Arirang' Live Viewing", c:'UA13+', g:['Musical'], l:['Korean'], likes:'7.1K', p:['#7d5cf0','#0d0a1f','#f2e9ff']},
+ {id:'athimanoharam', img:'et00524933-vngqajhgls', t:'Athimanoharam', c:'UA', g:['Crime','Drama','Family'], l:['Malayalam'], likes:'82.5K', p:['#2f7a6a','#06140f','#e9f7c8']},
+ {id:'yeh-prem-mol-liya', img:'et00496261-jtmysyavgw', t:'Yeh Prem Mol Liya', c:'UA13+', g:['Drama','Family','Musical'], l:['Hindi'], likes:'114K', p:['#d8735e','#1e0b06','#fff1e6']},
+ {id:'gunmaaster-g9', img:'et00452908-gqggnwztzk', t:'Gunmaaster G9', c:'A', g:['Action','Romantic','Thriller'], l:['Telugu','Hindi'], likes:'121K', p:['#2d3a8c','#05081c','#ff7a59']},
+ {id:'maatrubhumi', img:'et00452351-yezhsnnhmt', t:'MaatruBhumi: May War Rest in Peace', c:'UA16+', g:['Action','Drama','War'], l:['Hindi'], likes:'265K', p:['#5d6b3a','#0d1006','#f0e6c4']},
+ {id:'love-bite', img:'et00526464-wavxvgqmac', t:'Love Bite', c:'UA16+', g:['Comedy','Fantasy','Horror'], l:['Hindi'], likes:'16.8K', p:['#a3122c','#14020a','#ffb3c2'], isNew:true},
+ {id:'sadhak-bamakhyapa', img:'et00438080-ccfyqlgrky', t:'Sadhak Bamakhyapa', c:'UA13+', g:['Biography','Devotional','Drama'], l:['Bengali'], likes:'9K', p:['#b9562a','#1a0904','#ffe0b8']},
+ {id:'idupu-kayitham', img:'et00526528-czcvfahtdy', t:'Idupu Kayitham', c:'UA16+', g:['Comedy','Drama','Family'], l:['Tamil'], likes:'17.9K', p:['#3f8f4f','#071408','#fff6b8']},
+ {id:'roller-coaster-7d', img:'et00021991-hakshkfefq', t:'Roller Coaster 7D', c:'U', g:['Adventure'], l:['English-7D'], likes:'2.5K', p:['#16a2c9','#03141a','#e8fbff']},
+];
+const POSTER = m => `https://assets-in.bmscdn.com/discovery-catalog/events/tr:w-400,h-600,bg-CCCCCC/${m.img}-portrait.jpg`;
+const LANGS = ['All','Urdu','Punjabi','Bengali','English','English-7D','Hindi','Korean','Malayalam','Tamil','Telugu'];
+const GENRES = ['Pakistani','Drama','Action','Adventure','Comedy','Family','Thriller','Romantic','Fantasy'];
+const SHOWS_DUNE = [['07:55','IMAX 2D'],['10:55','IMAX 2D'],['13:25','4DX'],['14:10','IMAX 2D'],['16:10','2D'],['17:25','IMAX 2D'],['20:15','4DX'],['20:40','IMAX 2D'],['23:00','ICE'],['23:55','IMAX 2D']];
+const fmt12 = t => { let [h,m]=t.split(':').map(Number); const ap=h>=12?'PM':'AM'; h=h%12||12; return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')} ${ap}`; };
+
+const S = { movie: MOVIES.find(m=>m.id==='dune-part-three'), show: 0, n: 2, sel: [], mode: 'hall', lang: 'All', genre: null, q: '', hover: -1 };
+
+function rng(seed){ let a=0; for(const ch of seed) a=(a*31+ch.charCodeAt(0))|0; return () => { a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function showsFor(m){
+  if (m.id === 'dune-part-three') return SHOWS_DUNE;
+  const r = rng(m.id), out=[]; let h = 9 + Math.floor(r()*2);
+  const f = m.l[0]==='English-7D' ? ['7D'] : ['2D','2D','IMAX 2D','4DX'];
+  while (h < 24 && out.length < 8){ out.push([`${String(h).padStart(2,'0')}:${['00','15','30','45'][Math.floor(r()*4)]}`, f[Math.floor(r()*f.length)]]); h += 2 + Math.floor(r()*2); }
+  return out;
+}
+
+/* ================= poster + grid ================= */
+function poster(m, small){
+  const r = rng(m.id); const sx = 20+r()*60, sy = 15+r()*35, sz = 45+r()*45;
+  return `<div class="poster" style="background:linear-gradient(170deg,${m.p[0]} 0%,${m.p[1]} 78%)">
+    <div class="sun" style="left:${sx}%;top:${sy}%;width:${sz}%;aspect-ratio:1;transform:translate(-50%,-50%);background:radial-gradient(circle,${m.p[2]}cc,${m.p[2]}00 68%)"></div>
+    <div class="grain"></div>
+    ${m.img?`<img class="art" src="${POSTER(m)}" alt="${m.t} poster" loading="lazy" onerror="this.remove()">`:''}
+    <span class="cert">${m.c}</span>${m.isNew?'<span class="new">NEW</span>':''}
+    <div class="ttl" style="color:${m.p[2]};font-size:${m.t.length>22?22:m.t.length>12?27:34}px">${m.t}</div></div>`;
+}
+function renderChips(){
+  $('#chips').innerHTML = LANGS.map(l=>`<button class="chip" data-l="${l}" aria-pressed="${S.lang===l}">${l}</button>`).join('')
+   + '<span class="sep"></span>' + GENRES.map(g=>`<button class="chip" data-g="${g}" aria-pressed="${S.genre===g}">${g}</button>`).join('');
+}
+function renderGrid(){
+  const q = S.q.trim().toLowerCase();
+  const list = MOVIES.filter(m => (S.lang==='All'||m.l.includes(S.lang)) && (!S.genre||(S.genre==='Pakistani'?m.pk:m.g.includes(S.genre))) && (!q||m.t.toLowerCase().includes(q)));
+  $('#grid').innerHTML = list.length ? list.map(m=>`<button class="card" data-id="${m.id}" aria-current="${m===S.movie}" aria-label="${m.t}, ${m.c}, pick seats">
+     ${poster(m)}<h3>${m.t}</h3><div class="meta"><span>${m.g.join(' · ')}</span>${m.likes?`<span>♥ ${m.likes}</span>`:''}${m.pk?'<span style="color:var(--ok)">Pakistani</span>':''}</div></button>`).join('')
+   : `<div class="empty">No films match. Try another language or genre.</div>`;
+}
+$('#chips').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  if (b.dataset.l) S.lang = b.dataset.l; else S.genre = S.genre===b.dataset.g ? null : b.dataset.g;
+  renderChips(); renderGrid();
+});
+$('#q').addEventListener('input', e => { S.q = e.target.value; renderGrid(); });
+$('#grid').addEventListener('click', e => {
+  const c = e.target.closest('.card'); if (!c) return;
+  S.movie = MOVIES.find(m=>m.id===c.dataset.id); S.show = 0; renderGrid(); loadShow();
+  $('#studio').scrollIntoView({behavior: reduce?'auto':'smooth'});
+});
+$('#grid').addEventListener('pointermove', e => {
+  const c = e.target.closest('.card'); if (!c || reduce) return;
+  const p = c.querySelector('.poster'), r = p.getBoundingClientRect();
+  const x = (e.clientX-r.left)/r.width-.5, y = (e.clientY-r.top)/r.height-.5;
+  p.style.transform = `rotateY(${x*14}deg) rotateX(${-y*14}deg) translateZ(6px)`;
+});
+$('#grid').addEventListener('pointerout', e => { const c = e.target.closest('.card'); if (c && !c.contains(e.relatedTarget)) c.querySelector('.poster').style.transform=''; });
+
+/* ================= hall model (metres) ================= */
+const ROWS = 'ABCDEFGHIJKL'.split('');
+const SCREEN = { w: 18, h: 7.6, y0: 1.4, z: 0 }; SCREEN.mid = SCREEN.y0 + SCREEN.h/2;
+const SP = 0.62, AISLE = 1.15, FRONT = 6.2;
+const TIER = r => r==='L' ? { name:'Sofa slider', price:2200 } : 'ABC'.includes(r) ? { name:'Classic', price:1200 } : { name:'Prime', price:1600 };
+let seats = [], rowInfo = [];
+function buildLayout(){
+  seats = []; rowInfo = []; let z = FRONT, num;
+  ROWS.forEach((row, ri) => {
+    const sofa = row === 'L';
+    const sp = sofa ? 0.82 : SP;
+    const blocks = ri < 2 ? [6,12,6] : sofa ? [5,10,5] : [7,14,7];
+    const y = ri < 2 ? 0 : (ri-1) * 0.34;
+    const depth = sofa ? 1.5 : 1.05;
+    const cw = blocks[1]*sp;
+    const starts = [-(cw/2 + AISLE + blocks[0]*sp), -cw/2, cw/2 + AISLE];
+    num = 1;
+    blocks.forEach((cnt, b) => { for (let i=0;i<cnt;i++){
+      seats.push({ id:`${row}${num}`, row, ri, num, block:b, x: starts[b] + sp*(i+.5), y, z, sofa, w: sp, ...TIER(row) }); num++;
+    }});
+    rowInfo.push({ row, z, y, depth, minX: starts[0], maxX: starts[2] + blocks[2]*sp });
+    z += depth;
+  });
+  seats.forEach((s,i) => { s.i = i; Object.assign(s, sight(s)); });
+  const sorted = seats.map(s=>s.score).sort((a,b)=>b-a);
+  const cut = sorted[Math.floor(sorted.length*0.2)];
+  seats.forEach(s => s.best = s.score >= cut);
+}
+function sight(s){
+  const eyeY = s.y + 1.15, d = s.z - SCREEN.z;
+  const fill = 2*Math.atan(SCREEN.w/2/d) * 180/Math.PI;
+  const off = Math.atan(Math.abs(s.x)/d) * 180/Math.PI;
+  const neck = Math.atan((SCREEN.mid - eyeY)/d) * 180/Math.PI;
+  const sf = 1 - Math.min(1, Math.abs(fill-52)/38);
+  const so = 1 - Math.min(1, off/30);
+  const sn = 1 - Math.min(1, (Math.max(0, neck-8) + Math.max(0, -neck-6))/24);
+  return { fill, off, neck, dist: Math.hypot(d, s.x), sf, so, sn, score: Math.round(100*(.45*sf + .35*so + .20*sn)) };
+}
+function applyAvailability(){
+  const r = rng(S.movie.id + S.show);
+  const busy = .18 + r()*.35;
+  seats.forEach(s => { s.sold = r() < busy * (0.35 + s.score/90) * (s.sofa ? 1.2 : 1); });
+  // clustered bookings: neighbours of sold seats get sold sometimes
+  seats.forEach((s,i) => { if (s.sold && seats[i+1] && seats[i+1].row===s.row && r()<.35) seats[i+1].sold = true; });
+}
+const verdictOf = sc => sc>=85?'Reference':sc>=72?'Excellent':sc>=58?'Good':sc>=40?'Fine':'Compromised';
+
+/* ================= three.js scene ================= */
+const stage = $('#stage');
+const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.3;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#070606');
+scene.fog = new THREE.Fog('#070606', 30, 70);
+const camera = new THREE.PerspectiveCamera(48, 1, .05, 200);
+const controls = new OrbitControls(camera, renderer.domElement);
+Object.assign(controls, { enableDamping:true, dampingFactor:.08, enablePan:false, minDistance:9, maxDistance:42, maxPolarAngle: 78*Math.PI/180, rotateSpeed:.7 });
+const HALL_POS = new THREE.Vector3(9, 13, 30), HALL_TGT = new THREE.Vector3(0, 2.6, 11);
+camera.position.copy(HALL_POS); controls.target.copy(HALL_TGT);
+
+scene.add(new THREE.HemisphereLight('#ffe9d6', '#120c08', .8));
+const key = new THREE.DirectionalLight('#fff2e2', 1.1); key.position.set(-6, 14, -4); scene.add(key);
+const screenLight = new THREE.PointLight('#ffb070', 60, 40, 1.6); screenLight.position.set(0, SCREEN.mid, 3); scene.add(screenLight);
+
+// screen (canvas texture)
+const scv = document.createElement('canvas'); scv.width = 1600; scv.height = 676;
+const stex = new THREE.CanvasTexture(scv); stex.colorSpace = THREE.SRGBColorSpace;
+const screen = new THREE.Mesh(new THREE.PlaneGeometry(SCREEN.w, SCREEN.h), new THREE.MeshBasicMaterial({ map: stex, toneMapped:false }));
+screen.position.set(0, SCREEN.mid, SCREEN.z); scene.add(screen);
+function drawScreen(m){
+  const g = scv.getContext('2d'), W = scv.width, H = scv.height;
+  const gr = g.createLinearGradient(0,0,0,H); gr.addColorStop(0, m.p[0]); gr.addColorStop(1, m.p[1]);
+  g.fillStyle = gr; g.fillRect(0,0,W,H);
+  const r = rng(m.id), rg = g.createRadialGradient(W*(.3+r()*.4), H*.42, 10, W*.5, H*.45, W*.55);
+  rg.addColorStop(0, m.p[2]+'dd'); rg.addColorStop(1, m.p[2]+'00'); g.fillStyle = rg; g.fillRect(0,0,W,H);
+  g.fillStyle = m.p[2]; g.textAlign = 'center'; g.textBaseline = 'middle';
+  let fs = 150; const title = m.t.toUpperCase();
+  g.font = `800 ${fs}px "Bricolage Grotesque", sans-serif`;
+  while (g.measureText(title).width > W*.84 && fs > 50){ fs -= 6; g.font = `800 ${fs}px "Bricolage Grotesque", sans-serif`; }
+  g.shadowColor = '#0008'; g.shadowBlur = 30; g.fillText(title, W/2, H*.5);
+  g.shadowBlur = 0; g.font = `500 28px "JetBrains Mono", monospace`; g.fillStyle = m.p[2]+'b0';
+  g.fillText('IN CINEMAS · ISLAMABAD', W/2, H*.5 + fs*.75);
+  stex.needsUpdate = true;
+  screenLight.color.set(m.p[2]).lerp(new THREE.Color('#ffb070'), .5);
+}
+
+// room
+const roomMat = new THREE.MeshStandardMaterial({ color:'#17110e', roughness:.95 });
+const ROOM = { w: 30, d: 26, h: 13 };
+const room = new THREE.Mesh(new THREE.BoxGeometry(ROOM.w, ROOM.h, ROOM.d), new THREE.MeshStandardMaterial({ color:'#130e0c', roughness:1, side:THREE.BackSide }));
+room.position.set(0, ROOM.h/2, ROOM.d/2 - 1.2); scene.add(room);
+const floorMat = new THREE.MeshStandardMaterial({ color:'#1e1714', roughness:1 });
+const curtainMat = new THREE.MeshStandardMaterial({ color:'#3a1410', roughness:.9 });
+[-1,1].forEach(sx => { const c = new THREE.Mesh(new THREE.BoxGeometry(1.4, SCREEN.h+2.4, .4), curtainMat); c.position.set(sx*(SCREEN.w/2+.7), SCREEN.mid, .15); scene.add(c); });
+const frame = new THREE.Mesh(new THREE.PlaneGeometry(SCREEN.w+4, SCREEN.h+3), new THREE.MeshBasicMaterial({ color:'#050404' }));
+frame.position.set(0, SCREEN.mid, -.02); scene.add(frame);
+// sconces along side walls
+const sconceMat = new THREE.MeshBasicMaterial({ color:'#ffb35c', toneMapped:false });
+const gcv = document.createElement('canvas'); gcv.width = 64; gcv.height = 128; { const g = gcv.getContext('2d'), rg = g.createRadialGradient(32,64,2,32,64,60); rg.addColorStop(0,'rgba(255,160,70,.55)'); rg.addColorStop(1,'rgba(255,160,70,0)'); g.fillStyle = rg; g.fillRect(0,0,64,128); }
+const glowMat = new THREE.MeshBasicMaterial({ map:new THREE.CanvasTexture(gcv), transparent:true, blending:THREE.AdditiveBlending, depthWrite:false, toneMapped:false });
+for (let z = 4; z < 23; z += 3.2) [-1,1].forEach(sx => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(.12, .7), sconceMat); m.position.set(sx*(ROOM.w/2-.02), 5.2, z); m.rotation.y = -sx*Math.PI/2; scene.add(m);
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 3.2), glowMat); glow.position.copy(m.position).add(new THREE.Vector3(-sx*.015,0,0)); glow.rotation.y = m.rotation.y; scene.add(glow);
+});
+
+let seatMesh, rowsGroup = new THREE.Group(), pins = [];
+scene.add(rowsGroup);
+function seatGeometry(){
+  const parts = [
+    new THREE.BoxGeometry(.52,.12,.5).translate(0,.44,0),         // cushion
+    new THREE.BoxGeometry(.52,.66,.1).translate(0,.8,.24).rotateX(-.08), // back
+    new THREE.BoxGeometry(.06,.26,.52).translate(-.29,.6,0),       // arm
+    new THREE.BoxGeometry(.06,.26,.52).translate(.29,.6,0),
+    new THREE.BoxGeometry(.4,.38,.36).translate(0,.19,.04),        // pedestal
+  ];
+  return mergeGeometries(parts);
+}
+function label(text){
+  const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
+  g.fillStyle = '#d2a55a'; g.font = '600 38px "JetBrains Mono", monospace'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(text, 32, 34);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map:t, transparent:true, depthWrite:false })); sp.scale.set(.55,.55,1); return sp;
+}
+function buildHall(){
+  rowsGroup.clear();
+  // floor + tiers
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(ROOM.w, ROOM.d), floorMat); fl.rotation.x = -Math.PI/2; fl.position.set(0,0,ROOM.d/2-1.2); rowsGroup.add(fl);
+  const stepMat = new THREE.MeshBasicMaterial({ color:'#ffcf7a', toneMapped:false });
+  rowInfo.forEach((r, i) => {
+    if (r.y > 0){
+      const zEnd = i === rowInfo.length-1 ? ROOM.d - 1.2 : r.z - .45 + r.depth;
+      const depth = zEnd - (r.z - .55);
+      const t = new THREE.Mesh(new THREE.BoxGeometry(ROOM.w, r.y, depth), roomMat);
+      t.position.set(0, r.y/2, r.z - .55 + depth/2); rowsGroup.add(t);
+      [-1,1].forEach(sx => { // aisle step lights
+        const l = new THREE.Mesh(new THREE.BoxGeometry(.7,.025,.02), stepMat);
+        l.position.set(sx*(seats.filter(s=>s.row===r.row&&s.block===1).at(-1).x + AISLE/2 + .3), r.y - .03, r.z - .56); rowsGroup.add(l);
+      });
+    }
+    const lb = label(r.row); lb.position.set(r.minX - .6, r.y + .75, r.z); rowsGroup.add(lb);
+    const lb2 = label(r.row); lb2.position.set(r.maxX + .6, r.y + .75, r.z); rowsGroup.add(lb2);
+  });
+  // seats
+  const mat = new THREE.MeshStandardMaterial({ color:'#ffffff', roughness:.78, metalness:0 });
+  seatMesh = new THREE.InstancedMesh(seatGeometry(), mat, seats.length);
+  seatMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  seats.forEach(s => { s.lift = 0; s.liftT = 0; });
+  rowsGroup.add(seatMesh);
+  // pins
+  pins.forEach(p => scene.remove(p)); pins = [];
+  const selGeo = seatMesh.geometry, selMat = new THREE.MeshStandardMaterial({ color:'#ff5a3c', emissive:'#ff4a2a', emissiveIntensity:.55, roughness:.6 });
+  for (let i=0;i<10;i++){
+    const g = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.RingGeometry(.3,.42,40), new THREE.MeshBasicMaterial({ color:'#ff5a3c', transparent:true, opacity:.9, side:THREE.DoubleSide, toneMapped:false }));
+    ring.rotation.x = -Math.PI/2; ring.position.y = .02;
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1,8,1,true), new THREE.MeshBasicMaterial({ color:'#ff5a3c', transparent:true, opacity:.55, toneMapped:false }));
+    const head = new THREE.Mesh(new THREE.SphereGeometry(.11,16,12), new THREE.MeshBasicMaterial({ color:'#ff7a5c', toneMapped:false }));
+    const chair = new THREE.Mesh(selGeo, selMat); chair.position.y = .09;
+    g.add(ring, beam, head, chair); g.visible = false; g.userData = { beam, head, chair, h:0 }; scene.add(g); pins.push(g);
+  }
+}
+const C = { free:new THREE.Color('#8d857a'), best:new THREE.Color('#d2a55a'), sel:new THREE.Color('#ff5a3c'), sold:new THREE.Color('#2b2724'), hov:new THREE.Color('#f3ede3') };
+const dummy = new THREE.Object3D();
+function paintSeats(){
+  const selSet = new Set(S.sel);
+  seats.forEach(s => {
+    const c = selSet.has(s.i) ? C.sel : s.sold ? C.sold : s.i === S.hover ? C.hov : s.best ? C.best : C.free;
+    seatMesh.setColorAt(s.i, c);
+    s.liftT = s.sold ? -.06 : 0;
+  });
+  seatMesh.instanceColor.needsUpdate = true;
+  pins.forEach((p, k) => { const s = seats[S.sel[k]]; p.visible = !!s; if (s){ p.position.set(s.x, s.y, s.z); p.userData.h = 0; p.userData.chair.scale.set(s.sofa?1.47:1.02, 1.02, s.sofa?1.17:1.02); } });
+  seats.forEach(s => { s.hidden = selSet.has(s.i); }); updateMatrices(true);
+}
+function updateMatrices(force){
+  let dirty = force;
+  seats.forEach(s => {
+    const d = s.liftT - s.lift; if (Math.abs(d) < .0005 && !force) return;
+    s.lift += reduce ? d : d*.18; dirty = true;
+    dummy.position.set(s.x, s.y + s.lift, s.z);
+    dummy.scale.set(s.sofa ? 1.45 : 1, s.sold ? .9 : 1, s.sofa ? 1.15 : 1); if (s.hidden) dummy.scale.setScalar(.0001);
+    dummy.rotation.set(0,0,0); dummy.updateMatrix(); seatMesh.setMatrixAt(s.i, dummy.matrix);
+  });
+  if (dirty) seatMesh.instanceMatrix.needsUpdate = true;
+}
+
+/* ---------- camera flights ---------- */
+let flight = null, look = { yaw:0, pitch:0 }, eye = new THREE.Vector3(), baseTgt = new THREE.Vector3(0, SCREEN.mid, 0);
+const curTgt = HALL_TGT.clone();
+function fly(toPos, toTgt, done){
+  if (reduce){ camera.position.copy(toPos); curTgt.copy(toTgt); camera.lookAt(curTgt); done && done(); return; }
+  flight = { t0: performance.now(), dur: 1100, fp: camera.position.clone(), ft: curTgt.clone(), tp: toPos.clone(), tt: toTgt.clone(), done };
+  controls.enabled = false;
+}
+const easeIO = t => t<.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2;
+function seatEye(s){ return new THREE.Vector3(s.x, s.y + 1.15 + (s.lift||0), s.z + .05); }
+function setMode(mode){
+  S.mode = mode;
+  $('#m-hall').setAttribute('aria-pressed', mode==='hall'); $('#m-seat').setAttribute('aria-pressed', mode==='seat');
+  $('#hint').textContent = mode==='hall' ? 'drag to orbit · scroll to zoom · tap a seat' : 'drag to look around · scroll to zoom · tap another seat';
+  if (mode === 'seat'){
+    const s = seats[S.sel[Math.floor((S.sel.length-1)/2)]] || seats.reduce((a,b)=>b.score>a.score&&!b.sold?b:a, seats[0]);
+    eye.copy(seatEye(s)); look = { yaw:0, pitch:0 };
+    fly(eye, baseTgt, () => {});
+    controls.enabled = false;
+  } else {
+    camera.fov = 48; camera.updateProjectionMatrix();
+    fly(HALL_POS, HALL_TGT, () => { controls.target.copy(HALL_TGT); controls.enabled = true; });
+  }
+}
+$('#m-hall').onclick = () => setMode('hall');
+$('#m-seat').onclick = () => { if (!S.sel.length) toast('Pick a seat first, or we\'ll sit you in the best one.'); setMode('seat'); };
+
+/* ---------- picking ---------- */
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let down = null;
+function pick(e){
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.set(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObject(seatMesh)[0];
+  return hit ? hit.instanceId : -1;
+}
+const tip = $('#tip');
+renderer.domElement.addEventListener('pointerdown', e => { down = { x:e.clientX, y:e.clientY, yaw:look.yaw, pitch:look.pitch }; });
+renderer.domElement.addEventListener('pointermove', e => {
+  if (down && S.mode==='seat' && !flight){
+    look.yaw = THREE.MathUtils.clamp(down.yaw - (e.clientX-down.x)*.005, -.96, .96);
+    look.pitch = THREE.MathUtils.clamp(down.pitch + (e.clientY-down.y)*.004, -.44, .44);
+  }
+  if (down && Math.hypot(e.clientX-down.x, e.clientY-down.y) > 4){ setHover(-1); return; }
+  const id = pick(e); setHover(id);
+  if (id >= 0){
+    const s = seats[id], r = stage.getBoundingClientRect();
+    tip.style.left = (e.clientX-r.left)+'px'; tip.style.top = (e.clientY-r.top)+'px';
+    tip.innerHTML = `<b>${s.id}</b>${s.name} · Rs ${s.price.toLocaleString('en-PK')}<div class="sc"><span>${s.sold?'Sold':verdictOf(s.score)}</span><span class="mono">${s.score}</span></div>`;
+    tip.classList.add('on');
+  } else tip.classList.remove('on');
+});
+renderer.domElement.addEventListener('pointerleave', () => { setHover(-1); tip.classList.remove('on'); });
+addEventListener('pointerup', e => {
+  if (!down) return; const moved = Math.hypot(e.clientX-down.x, e.clientY-down.y); down = null;
+  if (moved < 5 && e.target === renderer.domElement){ const id = pick(e); if (id >= 0) selectFrom(id); }
+});
+renderer.domElement.addEventListener('wheel', e => {
+  if (S.mode !== 'seat') return; e.preventDefault();
+  camera.fov = THREE.MathUtils.clamp(camera.fov + e.deltaY*.03, 38, 70); camera.updateProjectionMatrix();
+}, { passive:false });
+
+function setHover(id){
+  if (id === S.hover) return; S.hover = id; paintSeats(); paintPlan();
+  if (id >= 0) showSight(seats[id], true); else showSight(selMid(), false);
+}
+const selMid = () => S.sel.length ? seats[S.sel[Math.floor((S.sel.length-1)/2)]] : null;
+
+function selectFrom(id){
+  const s = seats[id];
+  if (s.sold){ toast(`${s.id} is sold. Try a seat nearby.`); return; }
+  const block = seats.filter(t => t.row===s.row && t.block===s.block);
+  const k = block.indexOf(s), n = S.n;
+  const starts = []; for (let st = k-n+1; st <= k; st++) if (st >= 0 && st+n <= block.length) starts.push(st);
+  starts.sort((a,b) => Math.abs(a+(n-1)/2-k) - Math.abs(b+(n-1)/2-k));
+  const run = starts.map(st => block.slice(st, st+n)).find(w => w.every(t => !t.sold));
+  if (run) S.sel = run.map(t=>t.i);
+  else { S.sel = [s.i]; toast(`No ${n} seats together around ${s.id}, so we picked ${s.id} only.`); }
+  afterSelect();
+}
+function bestSeats(){
+  let best = null, bestAvg = -1;
+  const groups = {}; seats.forEach(s => (groups[s.row+s.block] ||= []).push(s));
+  Object.values(groups).forEach(b => { for (let st=0; st+S.n<=b.length; st++){ const w = b.slice(st, st+S.n); if (w.some(t=>t.sold)) continue; const a = w.reduce((x,t)=>x+t.score,0)/w.length; if (a > bestAvg){ bestAvg = a; best = w; } } });
+  if (!best){ toast(`No ${S.n} seats together left in this show.`); return; }
+  S.sel = best.map(t=>t.i); afterSelect();
+  toast(`Best ${S.n} together: ${best.map(t=>t.id).join(', ')} · score ${Math.round(bestAvg)}`);
+}
+$('#best').onclick = bestSeats;
+function afterSelect(){
+  paintSeats(); paintPlan(); showSight(selMid(), false); renderTicket();
+  if (S.mode === 'seat'){ eye.copy(seatEye(selMid())); look = {yaw:0,pitch:0}; fly(eye, baseTgt, ()=>{}); }
+}
+function setN(n){
+  S.n = THREE.MathUtils.clamp(n, 1, 10); $('#n-out').textContent = S.n;
+  if (S.sel.length) selectFrom(selMid().i);
+}
+$('#n-dn').onclick = () => setN(S.n-1); $('#n-up').onclick = () => setN(S.n+1);
+
+/* ---------- sightline panel ---------- */
+function showSight(s, preview){
+  $('#pv').classList.toggle('on', !!(preview && s));
+  const fg = $('#ring-fg');
+  if (!s){ $('#score').textContent='–'; $('#verdict').textContent='Tap a seat'; $('#why').textContent='Hover any seat to preview how the screen will look from it.'; fg.style.strokeDashoffset = 276.5; ['fill','off','dist','neck'].forEach(k=>{$('#mt-'+k).textContent='–'; $('#bar-'+k).style.setProperty('--v','0%');}); return; }
+  const v = verdictOf(s.score);
+  $('#score').textContent = s.score; $('#verdict').textContent = s.sold ? `${s.id} · sold` : `${s.id} · ${v}`;
+  fg.style.strokeDashoffset = 276.5 * (1 - s.score/100);
+  fg.style.stroke = s.score>=85?'#ff5a3c':s.score>=72?'#ff8a6b':s.score>=58?'#d2a55a':'#8d857a';
+  const why = [];
+  why.push(s.fill > 70 ? 'The screen overflows your view, so you\'ll turn your head.' : s.fill < 34 ? 'The screen looks small from here.' : `The screen fills ${Math.round(s.fill)}° of your view, near the ${S.movie && showsFor(S.movie)[S.show][1].includes('IMAX')?'IMAX':'recommended'} ideal.`);
+  why.push(s.off > 18 ? 'You\'re well off to the side.' : s.off > 8 ? 'You\'re slightly off-centre.' : 'You\'re close to the centre line.');
+  if (s.neck > 14) why.push('You\'ll look up a lot.');
+  $('#why').textContent = why.join(' ');
+  const set = (k, txt, pct) => { $('#mt-'+k).textContent = txt; $('#bar-'+k).style.setProperty('--v', Math.round(pct*100)+'%'); };
+  set('fill', Math.round(s.fill)+'°', s.sf); set('off', Math.round(s.off)+'°', s.so);
+  set('dist', s.dist.toFixed(1)+' m', Math.min(1, s.dist/22)); set('neck', Math.round(s.neck)+'°', s.sn);
+}
+
+/* ---------- 2D plan ---------- */
+let planRects = [];
+function buildPlan(){
+  const minX = Math.min(...rowInfo.map(r=>r.minX)) - 1.2, maxX = Math.max(...rowInfo.map(r=>r.maxX)) + .4;
+  const maxZ = rowInfo.at(-1).z + 1, minZ = FRONT - 3.2;
+  const W = maxX-minX, H = maxZ-minZ, k = 10;
+  let h = `<svg viewBox="0 0 ${W*k} ${H*k}" role="group" aria-label="Hall plan, screen at top">`;
+  h += `<path d="M${(-SCREEN.w/2-minX)*k} ${1.2*k} Q ${(-minX)*k} ${.2*k} ${(SCREEN.w/2-minX)*k} ${1.2*k}" stroke="#efe8dc" stroke-opacity=".5" stroke-width="1.6" fill="none"/>`;
+  h += `<text x="${(-minX)*k}" y="${2.2*k}" text-anchor="middle">SCREEN</text>`;
+  rowInfo.forEach(r => h += `<text x="${(r.minX-minX-.7)*k}" y="${(r.z-minZ)*k+2}" text-anchor="middle">${r.row}</text>`);
+  seats.forEach(s => { const w = (s.w*.78)*k, hh = (s.sofa?.62:.5)*k;
+    h += `<rect data-i="${s.i}" x="${(s.x-minX)*k - w/2}" y="${(s.z-minZ)*k - hh/2}" width="${w}" height="${hh}" rx="1.4" ${s.sold?'':'tabindex="0" role="button"'} aria-label="${s.id}, ${s.name}, Rs ${s.price}, view score ${s.score}${s.sold?', sold':''}"/>`; });
+  $('#plan').innerHTML = h + '</svg>';
+  planRects = [...$('#plan').querySelectorAll('rect')];
+  paintPlan();
+}
+function paintPlan(){
+  const sel = new Set(S.sel);
+  planRects.forEach(r => { const s = seats[+r.dataset.i];
+    r.setAttribute('class', sel.has(s.i)?'s-sel':s.sold?'s-sold':s.i===S.hover?'s-hov':s.best?'s-best':'s-free'); });
+  const free = seats.filter(s=>!s.sold).length;
+  $('#free-count').textContent = `Live · ${free} of ${seats.length} seats free`;
+}
+$('#plan').addEventListener('click', e => { const r = e.target.closest('rect[tabindex]'); if (r) selectFrom(+r.dataset.i); });
+$('#plan').addEventListener('keydown', e => { const r = e.target.closest('rect[tabindex]'); if (r && (e.key==='Enter'||e.key===' ')){ e.preventDefault(); selectFrom(+r.dataset.i); } });
+$('#plan').addEventListener('pointerover', e => { const r = e.target.closest('rect'); if (r) setHover(+r.dataset.i); });
+$('#plan').addEventListener('focusin', e => { const r = e.target.closest('rect'); if (r) setHover(+r.dataset.i); });
+$('#plan').addEventListener('pointerleave', () => setHover(-1));
+
+/* ---------- ticket ---------- */
+function renderTicket(){
+  const m = S.movie, sh = showsFor(m)[S.show], picked = S.sel.map(i=>seats[i]);
+  const tk = $('#ticket'); tk.style.setProperty('--m1', m.p[0]); tk.style.setProperty('--m2', m.p[1]);
+  $('#tk-title').textContent = m.t; $('#tk-title').style.color = m.p[2];
+  $('#tk-sub').textContent = `Arena Cinema, Islamabad · ${sh[1]} · Today`;
+  $('#tk-seats').textContent = picked.length ? picked.map(s=>s.id).join(' ') : '—';
+  $('#tk-time').textContent = sh[0];
+  $('#tk-tier').textContent = picked[0] ? picked[0].name : '—';
+  const total = picked.reduce((a,s)=>a+s.price, 0);
+  $('#tk-total').textContent = 'Rs ' + total.toLocaleString('en-PK');
+  $('#book').disabled = !picked.length; $('#cta-amt').textContent = picked.length ? `Rs ${total.toLocaleString('en-PK')} →` : '→';
+  const r = rng(picked.map(s=>s.id).join() || 'x');
+  $('#qr').innerHTML = Array.from({length:81}, (_,i) => { const x=i%9, y=(i/9)|0; const finder = (x<3&&y<3)||(x>5&&y<3)||(x<3&&y>5); return `<i class="${finder ? ((x%2||y%2)&&!(x===1&&y===1)&&!(x===7&&y===1)&&!(x===1&&y===7)?'':'o') : r()<.5?'o':''}"></i>`; }).join('');
+}
+const tk = $('#ticket');
+tk.parentElement.addEventListener('pointermove', e => { if (reduce) return; const r = tk.getBoundingClientRect(); const x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
+  tk.style.transform = `rotateY(${x*16}deg) rotateX(${-y*16}deg)`; tk.style.setProperty('--shine', (x*120)+'%'); });
+tk.parentElement.addEventListener('pointerleave', () => { tk.style.transform=''; tk.style.setProperty('--shine','-40%'); });
+$('#book').onclick = () => toast(`Prototype: this opens the booking site with ${S.sel.map(i=>seats[i].id).join(', ')} already picked.`);
+
+/* ---------- shows ---------- */
+function renderShows(){
+  const list = showsFor(S.movie);
+  $('#shows').innerHTML = list.map(([t,f],i) => { const fill = 25 + rng(S.movie.id+i)()*70;
+    return `<button class="show" data-i="${i}" aria-pressed="${i===S.show}" style="--fill:${fill}%"><b>${fmt12(t)}</b><span>${f}</span><i title="${Math.round(fill)}% booked"></i></button>`; }).join('');
+}
+$('#shows').addEventListener('click', e => { const b = e.target.closest('.show'); if (!b) return; S.show = +b.dataset.i; loadShow(); });
+
+function loadShow(){
+  const m = S.movie, sh = showsFor(m)[S.show];
+  $('#st-title').textContent = m.t; const sp = $('#st-poster'); sp.src = POSTER(m); sp.alt = m.t + ' poster';
+  $('#st-where').textContent = `Arena Cinema, Islamabad · ${sh[1].includes('IMAX')?'IMAX Hall 4':'Hall 2'} · ${m.l[0]} · ${fmt12(sh[0])}`;
+  renderShows(); applyAvailability(); S.sel = []; S.hover = -1;
+  drawScreen(m); buildPlan(); paintSeats(); showSight(null); renderTicket();
+  if (S.mode==='seat') setMode('hall');
+}
+
+/* ---------- design-system seat specimens ---------- */
+const spec = [['Free','seat-free','#8d857a',0,1],['Best view','seat-best','#d2a55a',0,1],['Hover / focus','seat-hover','#f3ede3',0,1],['Yours','seat-sel','#ff5a3c',-6,1],['Sold','seat-sold','#2b2724',4,.9]];
+$('#states').innerHTML = spec.map(([n,t,c,dy,sy]) => `<div class="state"><svg viewBox="0 0 60 60">
+  <ellipse cx="30" cy="52" rx="20" ry="4" fill="#000" opacity=".5"/>
+  ${t==='seat-sel'?'<ellipse cx="30" cy="52" rx="19" ry="4.5" fill="none" stroke="#ff5a3c" stroke-width="1.5"/><line x1="30" y1="2" x2="30" y2="14" stroke="#ff5a3c" stroke-width="1.5"/><circle cx="30" cy="3" r="3" fill="#ff7a5c"/>':''}
+  <g transform="translate(0 ${dy}) translate(30 50) scale(1 ${sy}) translate(-30 -50)">
+   <path d="M16 18 q0-4 4-4 h20 q4 0 4 4 v16 h-28z" fill="${c}" filter="brightness(.8)"/>
+   <rect x="13" y="33" width="34" height="9" rx="3" fill="${c}"/>
+   <rect x="10" y="27" width="5" height="15" rx="2" fill="${c}" opacity=".85"/><rect x="45" y="27" width="5" height="15" rx="2" fill="${c}" opacity=".85"/>
+   <rect x="22" y="42" width="16" height="8" fill="${c}" opacity=".6"/></g>
+  ${t==='seat-sold'?'<line x1="18" y1="24" x2="42" y2="40" stroke="#7e776c" stroke-width="1.5"/>':''}
+ </svg><b>${n}</b><code>--${t}</code></div>`).join('');
+
+/* ---------- boot ---------- */
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(()=>t.classList.remove('on'), 3200); }
+function resize(){ const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w/h; camera.updateProjectionMatrix(); }
+new ResizeObserver(resize).observe(stage);
+
+renderChips(); renderGrid();
+buildLayout(); buildHall(); updateMatrices(true);
+await document.fonts.ready;
+loadShow();
+$('#loading').remove();
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const t = clock.getElapsedTime();
+  if (flight){
+    const p = Math.min(1, (performance.now()-flight.t0)/flight.dur), e = easeIO(p);
+    camera.position.lerpVectors(flight.fp, flight.tp, e); curTgt.lerpVectors(flight.ft, flight.tt, e); camera.lookAt(curTgt);
+    if (p >= 1){ const d = flight.done; flight = null; d && d(); }
+  } else if (S.mode === 'seat'){
+    const dir = baseTgt.clone().sub(eye), sph = new THREE.Spherical().setFromVector3(dir);
+    sph.theta += look.yaw; sph.phi = THREE.MathUtils.clamp(sph.phi + look.pitch, .3, Math.PI-.3);
+    curTgt.copy(eye).add(new THREE.Vector3().setFromSpherical(sph)); camera.position.copy(eye); camera.lookAt(curTgt);
+  } else { controls.update(); curTgt.copy(controls.target); }
+  updateMatrices(false);
+  pins.forEach(p => { if (!p.visible) return; const u = p.userData; u.h += ((S.mode==='seat'?0:1.5) - u.h) * (reduce?1:.08);
+    u.beam.scale.y = Math.max(.001, u.h); u.beam.position.y = 1.2 + u.h/2; u.head.position.y = 1.2 + u.h + (reduce?0:Math.sin(t*3)*.05); u.beam.visible = u.head.visible = u.h > .05; });
+  renderer.render(scene, camera);
+});
+</script>
+</body>
+</html>
