@@ -464,7 +464,7 @@ score  = 100·(<em>.45</em>·fill + <em>.35</em>·off + <em>.20</em>·neck)</pre
   </section>
 </main>
 
-<footer><div class="wrap">Cineverse prototype. Indian film list and posters from 21 Dec 2026; Pakistani titles are 2026 releases with placeholder posters. Hall layout, availability and prices are made up for the prototype.</div></footer>
+<footer><div class="wrap">Cineverse prototype. Indian film list and posters from 21 Dec 2026; Pakistani titles are 2026 releases; their posters come from Wikipedia and Bol News. Hall layout, availability and prices are made up for the prototype.</div></footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script type="module">
@@ -477,13 +477,13 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* ================= data ================= */
 const MOVIES = [
- {id:'aag-lagay-basti-mein', t:'Aag Lagay Basti Mein', c:'PG', g:['Comedy','Action'], l:['Urdu'], pk:true, p:['#e2562b','#200805','#ffe1a8']},
- {id:'mango-jutt', t:'Mango Jutt', c:'PG', g:['Action','Comedy'], l:['Punjabi','Urdu'], pk:true, isNew:true, p:['#e8a21a','#1f1102','#fff3c4']},
- {id:'zombeid', t:'Zombeid', c:'A', g:['Horror','Comedy'], l:['Urdu'], pk:true, p:['#4f8a2b','#060f03','#d8ff9a']},
- {id:'delhi-gate', t:'Delhi Gate', c:'PG', g:['Drama','Thriller'], l:['Urdu'], pk:true, p:['#8a5a3a','#140a05','#f6dcc0']},
- {id:'bullah', t:'Bullah', c:'U', g:['Biography','Drama','Musical'], l:['Punjabi','Urdu'], pk:true, p:['#2f6b5e','#04100d','#e9f5d2']},
- {id:'psycho-pk', t:'Psycho', c:'A', g:['Thriller','Horror'], l:['Urdu'], pk:true, p:['#5a1730','#0e0308','#ffc0d0']},
- {id:'luv-di-saun', t:'Luv Di Saun', c:'PG', g:['Romantic','Comedy'], l:['Punjabi'], pk:true, p:['#c2386e','#1c0510','#ffd6e6']},
+ {id:'aag-lagay-basti-mein', src:'posters/aag-lagay-basti-mein.jpg', t:'Aag Lagay Basti Mein', c:'PG', g:['Comedy','Action'], l:['Urdu'], pk:true, p:['#e2562b','#200805','#ffe1a8']},
+ {id:'mango-jutt', src:'posters/mango-jutt.jpg', t:'Mango Jutt', c:'PG', g:['Action','Comedy'], l:['Punjabi','Urdu'], pk:true, isNew:true, p:['#e8a21a','#1f1102','#fff3c4']},
+ {id:'zombeid', src:'posters/zombeid.jpg', t:'Zombeid', c:'A', g:['Horror','Comedy'], l:['Urdu'], pk:true, p:['#4f8a2b','#060f03','#d8ff9a']},
+ {id:'delhi-gate', src:'posters/delhi-gate.jpg', t:'Delhi Gate', c:'PG', g:['Romantic','Comedy','Action'], l:['Urdu'], pk:true, p:['#8a5a3a','#140a05','#f6dcc0']},
+ {id:'bullah', src:'posters/bullah.jpg', t:'Bullah', c:'U', g:['Action','Drama'], l:['Punjabi'], pk:true, p:['#2f6b5e','#04100d','#e9f5d2']},
+ {id:'psycho-pk', src:'posters/psycho-pk.jpg', t:'Psycho', c:'A', g:['Thriller','Horror'], l:['Urdu'], pk:true, p:['#5a1730','#0e0308','#ffc0d0']},
+ {id:'luv-di-saun', src:'posters/luv-di-saun.jpg', t:'Luv Di Saun', c:'PG', g:['Romantic','Comedy'], l:['Punjabi'], pk:true, p:['#c2386e','#1c0510','#ffd6e6']},
  {id:'avengers-doomsday', img:'et00439706-zlqtzyrupz', t:'Avengers: Doomsday', c:'UA13+', g:['Action','Adventure','Fantasy'], l:['English','Hindi'], likes:'1.6M', p:['#1f4d33','#0a120d','#7fe0a6']},
  {id:'dune-part-three', img:'et00491771-khrggwxvus', t:'Dune: Part Three', c:'UA16+', g:['Action','Adventure','Drama'], l:['English','Hindi'], likes:'187K', p:['#d58a3c','#2a160a','#ffd9a0'], isNew:true},
  {id:'you-can-see-everything', img:'et00526232-fpvfxcjcdj', t:'You Can See Everything', c:'A', g:['Crime','Documentary'], l:['English'], likes:'8K', p:['#4a6f86','#0c1419','#cfe7f5']},
@@ -503,7 +503,7 @@ const MOVIES = [
  {id:'idupu-kayitham', img:'et00526528-czcvfahtdy', t:'Idupu Kayitham', c:'UA16+', g:['Comedy','Drama','Family'], l:['Tamil'], likes:'17.9K', p:['#3f8f4f','#071408','#fff6b8']},
  {id:'roller-coaster-7d', img:'et00021991-hakshkfefq', t:'Roller Coaster 7D', c:'U', g:['Adventure'], l:['English-7D'], likes:'2.5K', p:['#16a2c9','#03141a','#e8fbff']},
 ];
-const POSTER = m => `https://assets-in.bmscdn.com/discovery-catalog/events/tr:w-400,h-600,bg-CCCCCC/${m.img}-portrait.jpg`;
+const POSTER = m => m.src || `https://assets-in.bmscdn.com/discovery-catalog/events/tr:w-400,h-600,bg-CCCCCC/${m.img}-portrait.jpg`;
 const LANGS = ['All','Urdu','Punjabi','Bengali','English','English-7D','Hindi','Korean','Malayalam','Tamil','Telugu'];
 const GENRES = ['Pakistani','Drama','Action','Adventure','Comedy','Family','Thriller','Romantic','Fantasy'];
 const SHOWS_DUNE = [['07:55','IMAX 2D'],['10:55','IMAX 2D'],['13:25','4DX'],['14:10','IMAX 2D'],['16:10','2D'],['17:25','IMAX 2D'],['20:15','4DX'],['20:40','IMAX 2D'],['23:00','ICE'],['23:55','IMAX 2D']];
@@ -526,7 +526,7 @@ function poster(m, small){
   return `<div class="poster" style="background:linear-gradient(170deg,${m.p[0]} 0%,${m.p[1]} 78%)">
     <div class="sun" style="left:${sx}%;top:${sy}%;width:${sz}%;aspect-ratio:1;transform:translate(-50%,-50%);background:radial-gradient(circle,${m.p[2]}cc,${m.p[2]}00 68%)"></div>
     <div class="grain"></div>
-    ${m.img?`<img class="art" src="${POSTER(m)}" alt="${m.t} poster" loading="lazy" onerror="this.remove()">`:''}
+    ${(m.img||m.src)?`<img class="art" src="${POSTER(m)}" alt="${m.t} poster" loading="lazy" onerror="this.remove()">`:''}
     <span class="cert">${m.c}</span>${m.isNew?'<span class="new">NEW</span>':''}
     <div class="ttl" style="color:${m.p[2]};font-size:${m.t.length>22?22:m.t.length>12?27:34}px">${m.t}</div></div>`;
 }

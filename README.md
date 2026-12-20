@@ -37,5 +37,5 @@ npx vercel --prod
 
 - 3D: [Three.js](https://threejs.org) 0.170
 - Fonts: Bricolage Grotesque and JetBrains Mono (Google Fonts)
-- Indian film posters load from their distributors' public image server and belong to their owners. Pakistani titles use placeholder posters.
+- Indian film posters load from their distributors' public image server and belong to their owners. Pakistani film posters come from Wikipedia and Bol News and are stored in `posters/`.
 - The original page structure was studied with [REA](https://github.com/morluto/rea).
