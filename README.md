@@ -6,7 +6,7 @@ A prototype cinema site for Islamabad: browse films, then pick seats in a 3D mod
 
 ## What's in it
 
-- **Film grid**: Pakistani 2026 releases first, then the Indian lineup, with search and language / genre filters (including Urdu, Punjabi and a "Pakistani" filter).
+- **Film grid**: the top picks first (Avengers, Dune, You Can See Everything, Hexed, Minions & Monsters), then Pakistani 2026 releases, then the rest, with search and language / genre filters (including Urdu, Punjabi and a "Pakistani" filter).
 - **Seat studio**: a Three.js model of an IMAX hall.
   - **Hall view**: orbit the auditorium and tap a seat. It picks a group of seats side by side and never crosses an aisle.
   - **From my seat**: the camera flies to your seat so you see the screen as you would from there. Drag to look around, scroll to zoom.
